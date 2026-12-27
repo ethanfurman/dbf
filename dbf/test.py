@@ -3094,6 +3094,26 @@ class TestDbfRecords(TestCase):
         self.assertEqual(i, len(table))
         table.close()
 
+    def test_large_numeric_integers_round_trip(self):
+        filename = os.path.join(tempdir, 'large_integers.dbf')
+        amounts = (9007199254740993, -9007199254740993, 999999999999999999, -99999999999999999)
+        table = Table(filename, u'amount N(18,0)', dbf_type='db3', overwrite=True)
+        with table:
+            for amount in amounts:
+                table.append((amount,))
+
+        with Table(filename) as table:
+            self.assertEqual(tuple(record.amount for record in table), amounts)
+
+    def test_large_numeric_integers_overflow(self):
+        filename = os.path.join(tempdir, 'large_integer_overflow.dbf')
+        table = Table(filename, u'amount N(18,0)', dbf_type='db3', overwrite=True)
+        with table:
+            for amount in (10 ** 18, -(10 ** 17)):
+                with self.assertRaises(DataOverflowError):
+                    table.append((amount,))
+            self.assertEqual(len(table), 0)
+
     def test_vfp_adding_records(self):
         "vfp table:  adding records"
         table = self.vfp_table

@@ -1772,12 +1772,18 @@ def update_numeric(value, fielddef, *ignore):
     """
     if value == None:
         return fielddef[LENGTH] * b' '
+    totalsize = fielddef[LENGTH]
+    if fielddef[DECIMALS] == 0 and isinstance(value, baseinteger):
+        # Converting an integer to float can round it before it is written.
+        width = totalsize - (value < 0)
+        if abs(value) >= 10 ** width:
+            raise DataOverflowError('Integer portion too big')
+        return ('%*d' % (totalsize, value)).encode('ascii')
     try:
         value = float(value)
     except Exception:
         raise DbfError("incompatible type: %s(%s)" % (type(value), value)).from_exc(None)
     decimalsize = fielddef[DECIMALS]
-    totalsize = fielddef[LENGTH]
     if decimalsize:
         decimalsize += 1
     maxintegersize = totalsize - decimalsize
